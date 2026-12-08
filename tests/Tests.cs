@@ -108,6 +108,13 @@ namespace Kapture
                 using (Bitmap c0 = Saver.Load(rs.CleanPath)) Is(c0.Height == 120 && h2 > 120 && h2 < 240, "andere notitie: nooit twee stroken");
                 App.Restrip(rs, "", true);
                 using (Bitmap a = Saver.Load(rp)) Is(a.Height == 120, "lege notitie: strook weer weg");
+                // schone versie kwijt: de strook wordt van het bestand afgeknipt, nooit twee stroken
+                App.Restrip(rs, "Weer een notitie", true);
+                File.Delete(rs.CleanPath);
+                App.Restrip(rs, "Nog een notitie", true);
+                using (Bitmap a = Saver.Load(rp)) Is(a.Height > 120 && a.Height < 240, "zonder schone versie: toch maar een strook");
+                App.Restrip(rs, "", true);
+                using (Bitmap a = Saver.Load(rp)) Is(a.Height == 120, "zonder schone versie: strook weer weg");
                 try { File.Delete(rs.CleanPath); } catch { }
                 // reeks: kort na elkaar (hoogstens 10 minuten ertussen); een gat breekt de reeks
                 DateTime t0 = new DateTime(2026, 11, 27, 10, 0, 0);

@@ -211,8 +211,11 @@ namespace Kapture
                     // het bestand: met de notitie als strook onderaan (als die er al is, bijvoorbeeld na Shift+PrtSc)
                     byte[] filePng = png;
                     if (strip && !string.IsNullOrEmpty(entry.Note))
+                    {
                         using (Bitmap withNote = Notes.WithStrip(shot, entry.Note))
                         using (MemoryStream ms2 = new MemoryStream()) { withNote.Save(ms2, ImageFormat.Png); filePng = ms2.ToArray(); }
+                        entry.CleanW = shot.Width; entry.CleanH = shot.Height;
+                    }
                     entry.Path = WriteFile(filePng, folder, Naming.Base(entry.Time, entry.App, entry.Note));
                     if (textFile && Notes.NeedsTextFile(entry.Time, entry.App, entry.Note))
                         Notes.WriteText(Notes.TextPath(entry.Path), entry.Note);

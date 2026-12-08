@@ -28,7 +28,7 @@ namespace Kapture
         public bool MonthFolders = false;      // elke maand een eigen map: Screenshots\2026-11
 
         // Notities
-        public bool NoteStrip = true;          // notitiestrook onder de afbeelding op het klembord
+        public bool NoteStrip = true;          // notitie als strook onder de afbeelding (in het bestand en op het klembord)
         public bool NoteTextFile = true;       // lange notitie of meerdere regels ook als .txt ernaast
 
         // Bewerken

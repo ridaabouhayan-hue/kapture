@@ -788,7 +788,7 @@ namespace Kapture
             try
             {
                 Bitmap loaded;
-                lock (noteGate) loaded = entry.Path != null && File.Exists(entry.Path) ? Saver.Load(CleanSource(entry)) : null;   // nooit tijdens hernoemen
+                lock (noteGate) loaded = LoadClean(entry);   // nooit tijdens hernoemen
                 if (loaded == null) { Notify("Kopiëren lukte niet", "Het bestand is er niet meer.", null, null, null, false); return; }
                 using (Bitmap img = loaded)
                 {
@@ -820,7 +820,8 @@ namespace Kapture
                 {
                     string png = entry.Path;
                     if (png != null && File.Exists(png)) ToRecycleBin(png);
-                    if (entry.CleanPath != null && File.Exists(entry.CleanPath)) File.Delete(entry.CleanPath);
+                    try { if (entry.CleanPath != null && File.Exists(entry.CleanPath)) File.Delete(entry.CleanPath); }
+                    catch (Exception ex) { Log.Error("Schone versie verwijderen mislukt", ex); }   // de screenshot zelf is wel weg
                     string txt = png != null ? Notes.TextPath(png) : null;
                     if (txt != null && File.Exists(txt)) ToRecycleBin(txt);
                 }
@@ -861,7 +862,8 @@ namespace Kapture
             try
             {
                 Bitmap img;
-                lock (noteGate) img = Saver.Load(CleanSource(entry));   // bewerken zonder de notitiestrook
+                lock (noteGate) img = LoadClean(entry);   // bewerken zonder de notitiestrook
+                if (img == null) { Notify("Screenshot niet gevonden", "Het bestand is verplaatst of verwijderd.", null, null, null, false); return; }
                 EditorForm.Host h = new EditorForm.Host();
                 h.SaveImage = delegate(Bitmap b)
                 {
@@ -877,10 +879,12 @@ namespace Kapture
                         }
                         catch (Exception ex) { Log.Error("Schone versie bijwerken mislukt", ex); }
                         string n = entry.NoNote ? "" : (entry.Note ?? "");
-                        if (cfg.NoteStrip && n.Length > 0) using (Bitmap withNote = Notes.WithStrip(b, n)) ok = Saver.Replace(withNote, entry.Path);
+                        bool withStrip = cfg.NoteStrip && n.Length > 0;
+                        if (withStrip) using (Bitmap withNote = Notes.WithStrip(b, n)) ok = Saver.Replace(withNote, entry.Path);
                         else ok = Saver.Replace(b, entry.Path);
+                        if (ok) { entry.CleanW = withStrip ? b.Width : 0; entry.CleanH = withStrip ? b.Height : 0; }
                     }
-                    if (ok) Log.Info("Screenshot bewerkt en opgeslagen");
+                    if (ok) { Log.Info("Screenshot bewerkt en opgeslagen"); history.Save(); }
                     return ok;
                 };
                 h.Copy = delegate(Bitmap b, string n, bool sameAsFile)
@@ -918,7 +922,7 @@ namespace Kapture
             Shot last = history.Last;
             if (last == null) { Notify("Nog geen screenshot", "Maak eerst een screenshot met Print Screen. Daarna kun je er met Ctrl+PrtSc een notitie bij typen.", null, null, null, false); return; }
             Bitmap thumb = null;
-            try { using (Bitmap full = Saver.Load(last.Path)) thumb = Saver.Thumbnail(full, 160, 96); }
+            try { Bitmap full; lock (noteGate) full = LoadClean(last); if (full != null) using (full) thumb = Saver.Thumbnail(full, 160, 96); }
             catch (Exception ex) { Log.Error("Miniatuur laden mislukt", ex); }
             ShowShotToast(last, thumb, last.Copied || last.CopiedFile, true);
         }
@@ -930,18 +934,20 @@ namespace Kapture
             note = (note ?? "").Trim();
             if (entry.Path == null) { entry.PendingNote = note; return; }
             bool textFile = cfg.NoteTextFile, strip = cfg.NoteStrip;
+            int seq = ++entry.NoteSeq;
             System.Threading.Interlocked.Increment(ref running);
             System.Threading.ThreadPool.QueueUserWorkItem(delegate
             {
                 Exception fail = null;
                 lock (noteGate)
                 {
+                    if (seq != entry.NoteSeq) { System.Threading.Interlocked.Decrement(ref running); return; }   // er kwam al een nieuwere notitie
                     try { Notes.Apply(entry, note, textFile); }
                     catch (Exception ex) { fail = ex; }
                     // de notitie ook als strook onderaan in het bestand (of weg als de notitie leeg is)
                     if (fail == null)
-                        try { Restrip(entry, note, strip); }
-                        catch (Exception ex) { Log.Error("Notitie in de afbeelding zetten mislukt", ex); }
+                        try { if (!Restrip(entry, note, strip)) fail = new IOException("strook niet bijgewerkt"); }
+                        catch (Exception ex) { fail = ex; }
                 }
                 System.Threading.Interlocked.Decrement(ref running);
                 try { overlay.BeginInvoke((Action)delegate { NoteApplied(entry, note, fail); }); }
@@ -950,34 +956,53 @@ namespace Kapture
         }
 
         // Het bestand opnieuw maken uit de schone versie, met de notitie als strook onderaan. Aanroepen onder noteGate.
-        public static void Restrip(Shot e, string note, bool strip)
+        // Geeft false als het bestand niet bijgewerkt kon worden.
+        public static bool Restrip(Shot e, string note, bool strip)
         {
-            if (e.Path == null || !File.Exists(e.Path)) return;
-            if (e.CleanPath == null)
+            if (e.Path == null || !File.Exists(e.Path)) return false;
+            bool withStrip = strip && note.Length > 0;
+            if (!withStrip && e.CleanW == 0) return true;   // het bestand is al schoon: niet opnieuw schrijven (OneDrive)
+            using (Bitmap clean = LoadClean(e))
             {
-                // screenshot van voor 0.9: het bestand zelf is nog schoon, dat wordt de schone versie
-                Directory.CreateDirectory(CleanStore.Folder);
-                string cp = CleanStore.NewPath();
-                File.Copy(e.Path, cp);
-                e.CleanPath = cp;
-            }
-            if (!File.Exists(e.CleanPath)) return;   // schone versie weg: het bestand niet aanraken (nooit twee stroken)
-            using (Bitmap clean = Saver.Load(e.CleanPath))
-            {
-                if (strip && note.Length > 0) using (Bitmap withNote = Notes.WithStrip(clean, note)) Saver.Replace(withNote, e.Path);
-                else Saver.Replace(clean, e.Path);
+                if (clean == null) return false;
+                if (e.CleanPath == null || !File.Exists(e.CleanPath))
+                {
+                    // nog geen schone versie (screenshot van voor 0.9, of opgeruimd): nu maken uit de schone afbeelding
+                    Directory.CreateDirectory(CleanStore.Folder);
+                    string cp = CleanStore.NewPath();
+                    clean.Save(cp, System.Drawing.Imaging.ImageFormat.Png);
+                    e.CleanPath = cp;
+                }
+                bool ok;
+                if (withStrip) using (Bitmap withNote = Notes.WithStrip(clean, note)) ok = Saver.Replace(withNote, e.Path);
+                else ok = Saver.Replace(clean, e.Path);
+                if (ok) { e.CleanW = withStrip ? clean.Width : 0; e.CleanH = withStrip ? clean.Height : 0; }
+                return ok;
             }
         }
 
-        // Voor kopiëren en de editor: de afbeelding zonder strook (de schone versie, of het bestand als die er niet is)
-        static string CleanSource(Shot e) { return e.CleanPath != null && File.Exists(e.CleanPath) ? e.CleanPath : e.Path; }
+        // De afbeelding zonder strook: de schone versie, of het bestand met de strook eraf geknipt (bekende maat).
+        // Aanroepen onder noteGate. null als er niets is.
+        public static Bitmap LoadClean(Shot e)
+        {
+            if (e.CleanPath != null && File.Exists(e.CleanPath)) return Saver.Load(e.CleanPath);
+            if (e.Path == null || !File.Exists(e.Path)) return null;
+            Bitmap f = Saver.Load(e.Path);
+            if (e.CleanW > 0 && e.CleanH > 0 && e.CleanW <= f.Width && e.CleanH < f.Height)
+            {
+                Bitmap c = f.Clone(new Rectangle(0, 0, e.CleanW, e.CleanH), f.PixelFormat);
+                f.Dispose();
+                return c;
+            }
+            return f;
+        }
 
         void NoteApplied(Shot entry, string note, Exception fail)
         {
             if (fail != null)
             {
                 Log.Error("Hernoemen met notitie mislukt", fail);
-                Notify("Notitie niet in de naam gezet", "Het bestand was bezet (OneDrive houdt het soms even vast). Je notitie is niet kwijt.",
+                Notify("Notitie niet helemaal bewaard", "Het bestand was bezet (OneDrive houdt het soms even vast), dus de naam of de strook onder de afbeelding klopt nog niet. Je notitie is niet kwijt.",
                     "Opnieuw", "rotate-ccw", delegate { ApplyNote(entry, note); }, true);
                 return;
             }
@@ -988,7 +1013,7 @@ namespace Kapture
             {
                 try
                 {
-                    using (Bitmap img = entry.Copied ? Saver.Load(CleanSource(entry)) : null)
+                    using (Bitmap img = entry.Copied ? LoadClean(entry) : null)
                     {
                         bool ok;
                         string file = entry.CopiedFile ? entry.Path : null;

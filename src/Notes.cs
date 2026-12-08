@@ -21,8 +21,13 @@ namespace Kapture
         [DataMember(Name = "programma")] public string App = "";
         [DataMember(Name = "preset")] public string Preset = "Nu naar Claude";
         [DataMember(Name = "notitie")] public string Note = "";
-        [DataMember(Name = "geenNotitie")] public bool NoNote;
-        [DataMember(Name = "schoon")] public string CleanPath;   // de afbeelding zonder notitiestrook (voor de editor en een andere notitie)   // preset zonder notitie (zoals Doorsturen)
+        [DataMember(Name = "geenNotitie")] public bool NoNote;   // preset zonder notitie (zoals Doorsturen)
+        [DataMember(Name = "schoon")] public string CleanPath;   // de afbeelding zonder notitiestrook (voor de editor en een andere notitie)
+        // Heeft het bestand een strook, dan de maat van de afbeelding erboven (0 = het bestand is schoon). Zo kan Kapsure de
+        // strook er altijd weer afhalen, ook als de schone versie weg is: nooit twee stroken.
+        [DataMember(Name = "schoonBreedte")] public int CleanW;
+        [DataMember(Name = "schoonHoogte")] public int CleanH;
+        public int NoteSeq;          // alleen in het geheugen: de nieuwste notitie wint, ook als twee snel na elkaar komen
 
         // Alleen in het geheugen: wat er op het klembord gezet is, om te weten of we het nog mogen vervangen
         public uint ClipboardSeq;
@@ -183,7 +188,7 @@ namespace Kapture
             File.Move(tmp, path);
         }
 
-        // ---- de notitiestrook op het klembord: de afbeelding met eronder de notitie. Het bestand blijft schoon.
+        // ---- de notitiestrook: de afbeelding met eronder de notitie (in het bestand en op het klembord)
         public static Bitmap WithStrip(Image img, string note)
         {
             note = (note ?? "").Trim();
