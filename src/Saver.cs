@@ -199,7 +199,21 @@ namespace Kapture
                 try
                 {
                     using (MemoryStream ms = new MemoryStream()) { shot.Save(ms, ImageFormat.Png); png = ms.ToArray(); }
-                    entry.Path = WriteFile(png, folder, Naming.Base(entry.Time, entry.App, entry.Note));
+                    // de schone versie (zonder notitiestrook), voor een latere notitie en voor de editor
+                    try
+                    {
+                        Directory.CreateDirectory(CleanStore.Folder);
+                        string cp = CleanStore.NewPath();
+                        File.WriteAllBytes(cp, png);
+                        entry.CleanPath = cp;
+                    }
+                    catch (Exception ex) { Log.Error("Schone versie bewaren mislukt", ex); }
+                    // het bestand: met de notitie als strook onderaan (als die er al is, bijvoorbeeld na Shift+PrtSc)
+                    byte[] filePng = png;
+                    if (strip && !string.IsNullOrEmpty(entry.Note))
+                        using (Bitmap withNote = Notes.WithStrip(shot, entry.Note))
+                        using (MemoryStream ms2 = new MemoryStream()) { withNote.Save(ms2, ImageFormat.Png); filePng = ms2.ToArray(); }
+                    entry.Path = WriteFile(filePng, folder, Naming.Base(entry.Time, entry.App, entry.Note));
                     if (textFile && Notes.NeedsTextFile(entry.Time, entry.App, entry.Note))
                         Notes.WriteText(Notes.TextPath(entry.Path), entry.Note);
                 }

@@ -101,7 +101,7 @@ Daarnaast een eigen sneltoets voor een screenshot (Instellingen, Sneltoetsen; bi
 - Tekens die Windows niet toestaat (`\ / : * ? " < > |`) worden weggehaald; regeleinden worden een spatie. De naam is hooguit 120 tekens. Past de notitie niet, dan wordt hij ingekort in de naam en komt de volledige tekst in `<zelfde naam>.txt` ernaast.
 - Bestaat de naam al, dan komt er ` (2)` achter.
 - Een notitie achteraf hernoemt het bestand (en het tekstbestand). Lukt hernoemen niet omdat OneDrive het bestand vasthoudt, dan opnieuw proberen (3 keer, oplopend tot 2 s) en anders een melding met "Opnieuw".
-- Klembord (Nu naar Claude, Bewaren voor Claude, Kies zelf): de gekopieerde afbeelding krijgt onderaan een strook met de notitie. Het bestand blijft schoon. Zonder notitie geen strook.
+- Klembord (Nu naar Claude, Bewaren voor Claude, Kies zelf): de gekopieerde afbeelding krijgt onderaan een strook met de notitie. Sinds 0.9 (Rida 08-12) staat de strook ook in het bestand zelf; de schone versie staat in %LOCALAPPDATA%\Kapsure\schoon (voor de editor en een andere notitie, alleen voor de screenshots in de geschiedenis). Zonder notitie geen strook.
 - Doorsturen: de notitie gaat nooit mee, niet op het klembord en niet in het bestand dat je deelt.
 - Geschiedenis van de laatste screenshots: `%APPDATA%\Kapsure\geschiedenis.json` (pad, tijd, venster, preset, notitie). Alleen op deze pc.
 

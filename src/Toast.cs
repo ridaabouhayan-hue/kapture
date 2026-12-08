@@ -70,6 +70,8 @@ namespace Kapture
             tick.Tick += delegate { OnTick(); };
             field.Changed += delegate { if (c != null) { Arrange(workArea); Render(); } };
             W.NoAnimation(Handle);
+            // nooit op een screenshot: ook niet als hij net aan het wegfaden is als je op PrtSc drukt
+            try { W.SetWindowDisplayAffinity(Handle, W.WDA_EXCLUDEFROMCAPTURE); } catch { }
         }
 
         public ToastContent Content { get { return Visible && !closing ? c : null; } }
@@ -362,6 +364,15 @@ namespace Kapture
             if (!hovering && !editing && !c.Stay) elapsedMs += dt;
             if (!c.Stay && !editing && elapsedMs >= totalMs) { closing = true; return; }
             Render();
+        }
+
+        // Meteen weg, zonder wegfaden (voor een nieuwe screenshot: de oude melding mag niet op de foto)
+        public void HideNow()
+        {
+            if (editing) EndEdit(true);
+            if (!Visible) return;
+            closing = false; alpha = 0; tick.Stop(); W.ShowWindow(Handle, W.SW_HIDE);
+            if (c != null && c.Thumb != null) { c.Thumb.Dispose(); c.Thumb = null; }
         }
 
         public void Dismiss()

@@ -324,11 +324,11 @@ namespace Kapture
             Sections.Add(opslaan);
 
             Section notities = new Section { Name = "Notities", Icon = "sticky-note", Desc = "Waarom je een screenshot maakte, zonder op de foto te schrijven." };
-            Card notes = new Card { Title = "Notities", Icon = "sticky-note", Desc = "De notitie komt in de bestandsnaam. Het bestand zelf blijft schoon." };
+            Card notes = new Card { Title = "Notities", Icon = "sticky-note", Desc = "De notitie staat onderaan de afbeelding en (ingekort) in de bestandsnaam." };
             notes.Rows.Add(new Row
             {
-                Id = "strook", Title = "Notitiestrook op het klembord", Keywords = "klembord plakken claude strook",
-                Sub = delegate { return "Plak je de screenshot in Claude, dan staat je notitie eronder. Het bestand blijft schoon."; },
+                Id = "strook", Title = "Notitie onderaan de afbeelding", Keywords = "klembord plakken claude strook bestand afbeelding",
+                Sub = delegate { return "Je notitie staat als strook onder de screenshot: in het bestand en als je plakt, bijvoorbeeld in Claude. Hoe lang de notitie ook is."; },
                 Kind = RowKind.Toggle, Get = delegate { return work.NoteStrip; }, Set = delegate(bool v) { work.NoteStrip = v; Edited(); }
             });
             notes.Rows.Add(new Row

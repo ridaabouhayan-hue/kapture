@@ -1,3 +1,8 @@
+# Kapsure 0.9.0
+
+- **Je notitie staat onderaan de afbeelding**, als strook, in het bestand zelf en als je plakt. Hoe lang de notitie ook is: in de bestandsnaam staat alleen het begin, onder de afbeelding de hele notitie. Wijzig je de notitie later, dan verandert de strook mee; maak je hem leeg, dan verdwijnt de strook. De editor bewerkt de afbeelding zonder strook en zet hem er bij Opslaan weer onder.
+- **Geen oude melding meer op een nieuwe screenshot**: de melding rechtsonder (en het menu bij de klok) komt nooit meer mee op de foto, ook niet als hij net aan het verdwijnen is.
+
 # Kapsure 0.8.0
 
 **Kapture heet nu Kapsure.**

@@ -97,6 +97,18 @@ namespace Kapture
                 Settings bad = Settings.Load(sp);
                 Is(bad.PresetSteps[0] == -1 && bad.PresetSteps[1] == -1 && bad.PresetSteps[2] == -1 && bad.PresetSteps[3] == 3, "onzin in de stappen wordt standaard");
                 Is(Fonts.UsesStitchFonts, "Inter en JetBrains Mono zitten in Kapsure");
+                // notitie in het bestand: strook erbij, schone versie bewaard, weer weg bij een lege notitie
+                string rp = Path.Combine(dir, "strook-test.png");
+                using (Bitmap b0 = new Bitmap(400, 120)) { using (Graphics g0 = Graphics.FromImage(b0)) g0.Clear(Color.SteelBlue); b0.Save(rp, System.Drawing.Imaging.ImageFormat.Png); }
+                Shot rs = new Shot { Path = rp, Time = DateTime.Now };
+                App.Restrip(rs, "Opslaan-knop werkt niet", true);
+                using (Bitmap a = Saver.Load(rp)) Is(a.Height > 120 && rs.CleanPath != null && File.Exists(rs.CleanPath), "notitie als strook in het bestand, schone versie bewaard");
+                App.Restrip(rs, "Andere notitie", true);
+                int h2; using (Bitmap a = Saver.Load(rp)) h2 = a.Height;
+                using (Bitmap c0 = Saver.Load(rs.CleanPath)) Is(c0.Height == 120 && h2 > 120 && h2 < 240, "andere notitie: nooit twee stroken");
+                App.Restrip(rs, "", true);
+                using (Bitmap a = Saver.Load(rp)) Is(a.Height == 120, "lege notitie: strook weer weg");
+                try { File.Delete(rs.CleanPath); } catch { }
                 // reeks: kort na elkaar (hoogstens 10 minuten ertussen); een gat breekt de reeks
                 DateTime t0 = new DateTime(2026, 11, 27, 10, 0, 0);
                 System.Collections.Generic.List<Shot> hs = new System.Collections.Generic.List<Shot>();

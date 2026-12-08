@@ -61,6 +61,7 @@ namespace Kapture
             AutoScaleMode = AutoScaleMode.None; KeyPreview = true;
             Text = "Kapsure menu";
             W.NoAnimation(Handle);
+            try { W.SetWindowDisplayAffinity(Handle, W.WDA_EXCLUDEFROMCAPTURE); } catch { }   // nooit op een screenshot
         }
 
         void ClearFrames()

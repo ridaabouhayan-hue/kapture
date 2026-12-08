@@ -21,7 +21,8 @@ namespace Kapture
         [DataMember(Name = "programma")] public string App = "";
         [DataMember(Name = "preset")] public string Preset = "Nu naar Claude";
         [DataMember(Name = "notitie")] public string Note = "";
-        [DataMember(Name = "geenNotitie")] public bool NoNote;   // preset zonder notitie (zoals Doorsturen)
+        [DataMember(Name = "geenNotitie")] public bool NoNote;
+        [DataMember(Name = "schoon")] public string CleanPath;   // de afbeelding zonder notitiestrook (voor de editor en een andere notitie)   // preset zonder notitie (zoals Doorsturen)
 
         // Alleen in het geheugen: wat er op het klembord gezet is, om te weten of we het nog mogen vervangen
         public uint ClipboardSeq;
@@ -225,6 +226,39 @@ namespace Kapture
                 }
             }
             return b;
+        }
+    }
+
+    // ------------------------------------------------------------------ Schone versies: de screenshot zonder notitiestrook
+    // De notitie staat als strook onderaan in het bestand zelf (Rida 08-12). Om hem later te kunnen wijzigen of weghalen,
+    // en voor de editor, bewaart Kapsure de schone afbeelding in %LOCALAPPDATA%\Kapsure\schoon. Alleen voor de laatste
+    // screenshots uit de geschiedenis; de rest wordt opgeruimd.
+    static class CleanStore
+    {
+        public static string Folder
+        {
+            get { return System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Kapsure", "schoon"); }
+        }
+
+        public static string NewPath() { return System.IO.Path.Combine(Folder, Guid.NewGuid().ToString("N") + ".png"); }
+
+        // Weg wat niet meer in de geschiedenis staat (en minstens een uur oud is: een screenshot kan nog aan het opslaan zijn)
+        public static void Trim(IList<Shot> keep)
+        {
+            try
+            {
+                if (!Directory.Exists(Folder)) return;
+                HashSet<string> used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (Shot s in keep) if (!string.IsNullOrEmpty(s.CleanPath)) used.Add(System.IO.Path.GetFullPath(s.CleanPath));
+                foreach (string f in Directory.GetFiles(Folder, "*.png"))
+                    try
+                    {
+                        if (used.Contains(System.IO.Path.GetFullPath(f))) continue;
+                        if (DateTime.Now - File.GetLastWriteTime(f) > TimeSpan.FromHours(1)) File.Delete(f);
+                    }
+                    catch { }
+            }
+            catch (Exception ex) { Log.Error("Schone versies opruimen mislukt", ex); }
         }
     }
 }

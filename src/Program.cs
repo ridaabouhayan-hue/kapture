@@ -4,13 +4,13 @@ using System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyTitle("Kapsure")]
 [assembly: System.Reflection.AssemblyProduct("Kapsure")]
-[assembly: System.Reflection.AssemblyVersion("0.8.0.0")]
+[assembly: System.Reflection.AssemblyVersion("0.9.0.0")]
 
 namespace Kapture
 {
     static class Program
     {
-        public const string Version = "0.8.0";
+        public const string Version = "0.9.0";
         public static bool SelfTest;
         public static Theme ForceTheme = null;
 
